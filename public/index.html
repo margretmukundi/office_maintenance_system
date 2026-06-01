@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Office Maintenance Request System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f5f0;--card:#fff;--border:#e2ddd6;--text:#1a1814;--muted:#6b6560;
+  --navy:#1a2f4a;--blue:#2d5a8e;--blue-light:#e8f0f9;--amber:#c47a2d;--amber-light:#fdf3e3;
+  --purple:#5a4db5;--purple-light:#ede8fa;--green:#2d7a4f;--green-light:#e8f5ee;
+  --red:#b03030;--red-light:#fdeaea;
+  --shadow:0 2px 12px rgba(0,0,0,0.07);--radius:10px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.page{display:none;min-height:100vh;flex-direction:column}
+.page.active{display:flex}
+
+/* AUTH PAGES */
+.auth-bg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1rem;
+  background:linear-gradient(135deg,#1a2f4a 0%,#2d5a8e 60%,#1a3a5c 100%)}
+.auth-bg.admin-bg{background:linear-gradient(135deg,#0d1f30 0%,#1a2f4a 60%,#0d1a26 100%)}
+.auth-card{background:#fff;border-radius:16px;padding:2.5rem 2rem;width:min(500px,96vw);
+  box-shadow:0 20px 60px rgba(0,0,0,0.28)}
+.auth-card.admin-card{border-top:4px solid var(--amber)}
+.auth-logo{text-align:center;margin-bottom:1.5rem}
+.logo-icon{width:54px;height:54px;background:var(--navy);border-radius:13px;
+  margin:0 auto .85rem;display:flex;align-items:center;justify-content:center}
+.auth-logo h1{font-family:'DM Serif Display',serif;font-size:1.6rem;color:var(--navy);line-height:1.2}
+.auth-logo p{font-size:.78rem;color:var(--muted);margin-top:.3rem;letter-spacing:.05em;text-transform:uppercase}
+.badge-row{display:flex;gap:6px;justify-content:center;margin:.7rem 0 1.4rem;flex-wrap:wrap}
+.badge{font-size:.7rem;padding:3px 10px;border-radius:20px;font-weight:500}
+.b-blue{background:var(--blue-light);color:var(--blue)}
+.b-amber{background:var(--amber-light);color:var(--amber)}
+.b-navy{background:var(--navy);color:#fff}
+.form-toggle{display:flex;background:#f5f4f1;border-radius:8px;padding:.2rem;margin-bottom:1.1rem;gap:.2rem}
+.form-toggle button{flex:1;padding:.45rem;border:none;border-radius:6px;font-size:.85rem;font-weight:500;
+  font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;background:transparent;color:var(--muted)}
+.form-toggle button.active{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+.form-view{display:none}
+.form-view.active{display:contents}
+.fgrid{display:grid;gap:.75rem}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.field label{display:block;font-size:.73rem;font-weight:500;color:var(--muted);
+  letter-spacing:.05em;text-transform:uppercase;margin-bottom:.3rem}
+.field input,.field select{width:100%;padding:.58rem .78rem;border:1.5px solid var(--border);
+  border-radius:8px;font-size:.9rem;font-family:'DM Sans',sans-serif;background:#fafaf8;
+  color:var(--text);transition:border .15s,background .15s;outline:none}
+.field input:focus,.field select:focus{border-color:var(--blue);background:#fff}
+.field.err input,.field.err select{border-color:var(--red)}
+.field-err{font-size:.73rem;color:var(--red);margin-top:.2rem;min-height:1rem}
+.pass-wrap{position:relative}
+.pass-wrap input{padding-right:2.4rem}
+.eye-btn{position:absolute;right:.7rem;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;color:var(--muted);padding:.2rem;
+  display:flex;align-items:center}
+.eye-btn:hover{color:var(--navy)}
+.btn-primary{width:100%;padding:.72rem;background:var(--blue);color:#fff;border:none;
+  border-radius:8px;font-size:.95rem;font-weight:500;font-family:'DM Sans',sans-serif;
+  cursor:pointer;margin-top:.4rem;transition:background .15s,transform .1s;
+  display:flex;align-items:center;justify-content:center;gap:.4rem}
+.btn-primary:hover{background:#1a3a5c}
+.btn-primary:active{transform:scale(.99)}
+.btn-primary:disabled{opacity:.65;cursor:not-allowed}
+.btn-secondary{width:100%;padding:.65rem;background:transparent;color:var(--muted);
+  border:1.5px solid var(--border);border-radius:8px;font-size:.85rem;font-weight:500;
+  font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:.35rem;transition:all .15s}
+.btn-secondary:hover{border-color:var(--navy);color:var(--navy);background:#f0f4f8}
+.global-err{font-size:.8rem;color:var(--red);text-align:center;min-height:1rem;
+  margin:.2rem 0;padding:.4rem;background:var(--red-light);border-radius:6px;display:none}
+.global-err.show{display:block}
+.divider{display:flex;align-items:center;gap:.7rem;margin:.8rem 0}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.divider span{font-size:.7rem;color:#b0b0a8;white-space:nowrap;letter-spacing:.04em}
+
+/* APP SHELL */
+.topbar{background:var(--navy);color:#fff;padding:.75rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-shrink:0}
+.topbar h2{font-family:'DM Serif Display',serif;font-size:1.1rem}
+.topbar p{font-size:.7rem;color:#a0b4c8;letter-spacing:.04em;text-transform:uppercase;margin-top:.1rem}
+.topbar-right{display:flex;align-items:center;gap:.75rem}
+.user-chip{background:rgba(255,255,255,.12);border-radius:20px;
+  padding:.3rem .9rem .3rem .5rem;display:flex;align-items:center;gap:.5rem;font-size:.82rem}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--amber);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.72rem;font-weight:700;color:#fff;flex-shrink:0;text-transform:uppercase}
+.btn-logout{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  color:#fff;font-family:'DM Sans',sans-serif;font-size:.78rem;padding:.3rem .75rem;
+  border-radius:6px;cursor:pointer;transition:background .15s}
+.btn-logout:hover{background:rgba(255,255,255,.22)}
+.main-wrap{padding:1.25rem;max-width:920px;margin:0 auto;width:100%;flex:1;overflow-y:auto}
+
+/* TABS */
+.tabs{display:flex;gap:.35rem;margin-bottom:1.25rem;background:#fff;
+  border-radius:10px;padding:.3rem;border:1px solid var(--border)}
+.tab{flex:1;padding:.55rem .3rem;text-align:center;font-size:.82rem;font-weight:500;
+  border-radius:7px;cursor:pointer;border:none;background:transparent;
+  font-family:'DM Sans',sans-serif;color:var(--muted);transition:all .15s}
+.tab.active{background:var(--blue);color:#fff}
+.tab:hover:not(.active){background:#f5f4f1}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* CARDS */
+.card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);
+  padding:1.25rem;box-shadow:var(--shadow);margin-bottom:1rem}
+.card-title{font-size:.95rem;font-weight:600;color:var(--navy);
+  margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.sec-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.si-new{background:var(--blue-light)}
+.si-rep{background:var(--amber-light)}
+
+/* ITEM GRID */
+.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.6rem;margin-bottom:1rem}
+.item-card{border:2px solid var(--border);border-radius:8px;padding:.75rem .6rem;
+  cursor:pointer;text-align:center;transition:all .15s;font-size:.8rem;
+  font-weight:500;color:var(--muted);background:#fafaf8;user-select:none}
+.item-card:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-light)}
+.item-card.selected{border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+.item-icon{font-size:1.5rem;margin-bottom:.35rem}
+
+/* REPAIR LIST — multi select */
+.repair-list{display:grid;gap:.45rem;margin-bottom:.75rem}
+.repair-item{display:flex;align-items:center;gap:.75rem;padding:.7rem .85rem;
+  border:1.5px solid var(--border);border-radius:8px;cursor:pointer;
+  transition:all .15s;background:#fafaf8}
+.repair-item:hover{border-color:var(--amber);background:var(--amber-light)}
+.repair-item.selected{border-color:var(--amber);background:var(--amber-light)}
+.repair-item-label{font-size:.85rem;font-weight:500;flex:1;color:var(--text)}
+.rep-check{width:20px;height:20px;border-radius:5px;border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.8rem;
+  color:transparent;transition:all .15s;font-weight:700}
+.repair-item.selected .rep-check{background:var(--amber);border-color:var(--amber);color:#fff}
+.sel-bar{background:var(--amber-light);border:1px solid #f5c97a;border-radius:8px;
+  padding:.6rem .9rem;font-size:.8rem;color:#9e6020;margin-bottom:.75rem;
+  display:none;flex-wrap:wrap;align-items:center;gap:.4rem}
+.sel-bar.show{display:flex}
+.sel-tag{background:#fff;border:1px solid #f5c97a;border-radius:4px;
+  padding:2px 8px;font-size:.72rem;font-weight:500;color:#9e6020}
+.sel-hint{font-size:.73rem;color:var(--muted);margin-bottom:.6rem;font-style:italic}
+
+/* FORM */
+.form-section{display:grid;gap:.75rem}
+.form-two{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+textarea{width:100%;padding:.62rem .78rem;border:1.5px solid var(--border);border-radius:8px;
+  font-size:.9rem;font-family:'DM Sans',sans-serif;background:#fafaf8;color:var(--text);
+  resize:vertical;min-height:75px;outline:none;transition:border .15s}
+textarea:focus{border-color:var(--amber);background:#fff}
+
+/* PRIORITY BUTTONS */
+.prio-row{display:flex;align-items:center;gap:1rem}
+.prio-row label{font-size:.78rem;font-weight:500;color:var(--muted);white-space:nowrap}
+.prio-btns{display:flex;gap:.4rem}
+.prio-btn{padding:.35rem .9rem;border:1.5px solid var(--border);border-radius:6px;
+  font-size:.75rem;font-weight:500;cursor:pointer;background:#fafaf8;
+  font-family:'DM Sans',sans-serif;color:var(--muted);transition:all .12s}
+.prio-btn.active.low {background:var(--green-light);border-color:#9fd6b5;color:var(--green)}
+.prio-btn.active.med {background:var(--amber-light);border-color:#f5c97a;color:var(--amber)}
+.prio-btn.active.high{background:var(--red-light);border-color:#f5a0a0;color:var(--red)}
+
+/* SUBMIT BUTTONS */
+.btn-sub{padding:.7rem 2rem;border:none;border-radius:8px;font-size:.9rem;font-weight:500;
+  font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;
+  display:inline-flex;align-items:center;gap:.4rem}
+.btn-sub:disabled{opacity:.65;cursor:not-allowed}
+.bs-blue{background:var(--blue);color:#fff}
+.bs-blue:hover{background:#1a3a5c}
+.bs-amber{background:var(--amber);color:#fff}
+.bs-amber:hover{background:#9e6020}
+
+/* SUCCESS BANNER */
+.success-banner{background:var(--green-light);border:1px solid #9fd6b5;border-radius:8px;
+  padding:.9rem 1.1rem;align-items:center;gap:.75rem;font-size:.85rem;
+  color:var(--green);margin-top:.75rem;display:none}
+.success-banner.show{display:flex}
+
+/* STATUS BADGES */
+.sbadge{font-size:.7rem;padding:3px 9px;border-radius:20px;font-weight:600;white-space:nowrap;display:inline-block}
+.s-pending    {background:var(--amber-light);color:var(--amber)}
+.s-approved   {background:var(--blue-light);color:var(--blue)}
+.s-in_progress{background:var(--purple-light);color:var(--purple)}
+.s-completed  {background:var(--green-light);color:var(--green)}
+.s-rejected   {background:var(--red-light);color:var(--red)}
+.type-badge{font-size:.7rem;padding:3px 9px;border-radius:20px;font-weight:500;white-space:nowrap}
+.tb-new{background:var(--blue-light);color:var(--blue)}
+.tb-rep{background:var(--amber-light);color:var(--amber)}
+
+/* TRACK BAR */
+.track-bar{display:flex;margin:.5rem 0 .2rem;width:100%}
+.track-step{flex:1;text-align:center;font-size:.6rem;font-weight:700;letter-spacing:.03em;
+  text-transform:uppercase;padding:.25rem .1rem;color:#b0b0a8;border-bottom:3px solid #e2ddd6}
+.track-step.ts-done   {color:var(--green);border-bottom-color:var(--green)}
+.track-step.ts-active {color:var(--blue);border-bottom-color:var(--blue)}
+.track-step.ts-reject {color:var(--red);border-bottom-color:var(--red)}
+
+/* REQUESTS HISTORY */
+.req-list{display:grid;gap:.65rem}
+.req-card{background:#fafaf8;border:1px solid var(--border);border-radius:9px;padding:.9rem 1rem}
+.req-card-top{display:flex;align-items:flex-start;gap:.85rem}
+.req-info{flex:1;min-width:0}
+.req-info strong{font-size:.88rem;font-weight:600;color:var(--navy)}
+.req-info p{font-size:.75rem;color:var(--muted);margin-top:.15rem}
+.req-time{font-size:.68rem;color:#b0b0a8;flex-shrink:0;text-align:right}
+.admin-note-box{margin-top:.5rem;padding:.45rem .7rem;background:var(--blue-light);
+  border-radius:5px;font-size:.75rem;color:#1a3a5c;border-left:3px solid var(--blue)}
+
+/* PROFILE */
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.pfield{background:#fafaf8;border:1px solid var(--border);border-radius:8px;padding:.7rem .9rem}
+.pfield label{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:500}
+.pfield p{font-size:.9rem;font-weight:500;color:var(--navy);margin-top:.15rem}
+
+/* ======= ADMIN SHELL ======= */
+#adminPage{background:#f0f2f5}
+.admin-topbar{background:#0d1f30;color:#fff;padding:.75rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-shrink:0}
+.admin-topbar h2{font-family:'DM Serif Display',serif;font-size:1.1rem;display:flex;align-items:center;gap:.5rem}
+.admin-topbar p{font-size:.7rem;color:#a0b4c8;letter-spacing:.04em;text-transform:uppercase}
+.admin-pill{background:var(--amber);color:#fff;font-size:.65rem;font-weight:700;
+  padding:2px 8px;border-radius:20px;letter-spacing:.05em;text-transform:uppercase}
+.admin-layout{display:flex;flex:1;overflow:hidden;min-height:0}
+.admin-sidebar{width:205px;background:var(--navy);padding:.75rem 0;flex-shrink:0;
+  display:flex;flex-direction:column;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:.6rem;padding:.62rem 1.2rem;
+  font-size:.82rem;color:#a0b4c8;cursor:pointer;transition:all .15s;
+  border-left:3px solid transparent;font-weight:500}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-item.active{color:#fff;background:rgba(255,255,255,.1);border-left-color:var(--amber)}
+.nav-icon{font-size:1rem;width:22px;text-align:center;flex-shrink:0}
+.admin-content{flex:1;overflow-y:auto;padding:1.25rem}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:.75rem;margin-bottom:1.25rem}
+.stat-card{background:#fff;border-radius:10px;border:1px solid #e2ddd6;
+  padding:1rem 1.1rem;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.stat-card .slabel{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;margin-bottom:.3rem}
+.stat-card .sval{font-size:1.9rem;font-weight:700;line-height:1}
+.sc-total .sval     {color:var(--navy)}
+.sc-pending .sval   {color:var(--amber)}
+.sc-approved .sval  {color:var(--blue)}
+.sc-progress .sval  {color:var(--purple)}
+.sc-completed .sval {color:var(--green)}
+.sc-rejected .sval  {color:var(--red)}
+
+/* FILTER BAR */
+.filter-bar{background:#fff;border:1px solid #e2ddd6;border-radius:10px;
+  padding:.85rem 1rem;margin-bottom:1rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end}
+.filter-bar .field{min-width:130px;flex:1;margin:0}
+.filter-bar .field label{margin-bottom:.22rem}
+.filter-bar .field input,.filter-bar .field select{padding:.44rem .65rem;font-size:.82rem;border-radius:7px}
+.btn-flt{padding:.45rem 1rem;border:none;border-radius:7px;font-size:.82rem;
+  font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-reset{background:#f0f0ed;color:var(--muted);border:1px solid #e2ddd6}
+.btn-reset:hover{background:#e5e5e0}
+.btn-export{background:var(--green);color:#fff}
+.btn-export:hover{background:#1d5a38}
+
+/* TABLE */
+.tbl-wrap{background:#fff;border-radius:10px;border:1px solid #e2ddd6;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.dtable{width:100%;border-collapse:collapse;font-size:.82rem}
+.dtable th{background:#f5f5f2;font-weight:600;color:var(--navy);padding:.65rem .85rem;
+  text-align:left;border-bottom:1px solid #e2ddd6;white-space:nowrap;
+  font-size:.7rem;letter-spacing:.04em;text-transform:uppercase}
+.dtable td{padding:.7rem .85rem;border-bottom:1px solid #f0ede8;vertical-align:middle}
+.dtable tr:last-child td{border-bottom:none}
+.dtable tr:hover td{background:#fafaf8}
+.pdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.p-high{background:var(--red)}
+.p-med {background:var(--amber)}
+.p-low {background:var(--green)}
+.btn-act{padding:.28rem .65rem;border:none;border-radius:5px;font-size:.75rem;
+  font-weight:500;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .12s;
+  display:inline-flex;align-items:center;gap:3px}
+.btn-upd{background:var(--blue-light);color:var(--blue)}
+.btn-upd:hover{background:#d0e2f5}
+.btn-del{background:var(--red-light);color:var(--red)}
+.btn-del:hover{background:#f9d0d0}
+.pagination{display:flex;align-items:center;justify-content:space-between;
+  padding:.75rem 1rem;background:#f8f8f5;border-top:1px solid #e2ddd6;font-size:.8rem;color:var(--muted)}
+.page-btns{display:flex;gap:.35rem;flex-wrap:wrap}
+.pbtn{padding:.3rem .65rem;border:1px solid #e2ddd6;border-radius:5px;background:#fff;
+  cursor:pointer;font-size:.78rem;font-family:'DM Sans',sans-serif;color:var(--muted);transition:all .12s}
+.pbtn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+.pbtn.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.pbtn:disabled{opacity:.35;cursor:not-allowed}
+
+/* SECTION HEADER */
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem}
+.sec-header h3{font-size:.95rem;font-weight:600;color:var(--navy)}
+
+/* CHART */
+.chart-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.chart-card{background:#fff;border-radius:10px;border:1px solid #e2ddd6;padding:1rem 1.1rem;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.chart-title{font-size:.82rem;font-weight:600;color:var(--navy);margin-bottom:.75rem}
+.bar-row{margin-bottom:.5rem}
+.bar-label{display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:.15rem;color:var(--muted)}
+.bar-track{background:#e2ddd6;border-radius:4px;height:8px}
+.bar-fill{height:8px;border-radius:4px;transition:width .4s ease}
+.bf-blue{background:var(--blue)}
+.bf-amber{background:var(--amber)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.hidden{display:none}
+.modal-box{background:#fff;border-radius:14px;width:min(560px,96vw);
+  box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
+.modal-hdr{background:var(--navy);color:#fff;padding:1.1rem 1.4rem;
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-hdr h3{font-size:1rem;font-weight:600}
+.modal-close{background:none;border:none;color:#a0b4c8;font-size:1.5rem;cursor:pointer;line-height:1;padding:0}
+.modal-close:hover{color:#fff}
+.modal-body{padding:1.4rem;display:grid;gap:.9rem;overflow-y:auto}
+.modal-ftr{padding:.85rem 1.4rem;background:#f8f8f5;border-top:1px solid #e2ddd6;
+  display:flex;gap:.6rem;justify-content:flex-end;flex-shrink:0}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.dfield{background:#f8f8f5;border-radius:7px;padding:.5rem .7rem}
+.dfield .dlabel{font-size:.65rem;text-transform:uppercase;letter-spacing:.06em;color:#a0a09a;font-weight:500}
+.dfield .dval{font-size:.85rem;font-weight:500;color:var(--navy);margin-top:.1rem}
+.status-opts{display:flex;flex-wrap:wrap;gap:.4rem}
+.sopt{padding:.38rem .95rem;border:1.5px solid #e2ddd6;border-radius:6px;cursor:pointer;
+  font-size:.78rem;font-weight:600;transition:all .12s;background:#fafaf8}
+.sopt:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.sopt.sel-pending    {border-color:var(--amber);background:var(--amber-light);color:var(--amber)}
+.sopt.sel-approved   {border-color:var(--blue);background:var(--blue-light);color:var(--blue)}
+.sopt.sel-in_progress{border-color:var(--purple);background:var(--purple-light);color:var(--purple)}
+.sopt.sel-completed  {border-color:var(--green);background:var(--green-light);color:var(--green)}
+.sopt.sel-rejected   {border-color:var(--red);background:var(--red-light);color:var(--red)}
+.sopt.dim{opacity:.45}
+.audit-log{margin-top:.25rem;max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:7px}
+.audit-row{padding:.5rem .75rem;border-bottom:1px solid #f0ede8;font-size:.75rem}
+.audit-row:last-child{border-bottom:none}
+.audit-row span{color:var(--muted)}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;
+  display:flex;flex-direction:column;gap:.5rem;pointer-events:none}
+.toast{padding:.75rem 1.1rem;border-radius:9px;font-size:.85rem;font-weight:500;
+  box-shadow:0 4px 20px rgba(0,0,0,.18);pointer-events:auto;
+  animation:toastIn .25s ease;display:flex;align-items:center;gap:.6rem;min-width:220px}
+.toast-success{background:var(--green);color:#fff}
+.toast-error  {background:var(--red);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* MISC */
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:.85rem}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);
+  border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+.spinner-dark{border-color:rgba(0,0,0,.12);border-top-color:var(--blue)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* RESPONSIVE */
+@media(max-width:800px){
+  .admin-sidebar{width:170px}
+  .dtable{font-size:.76rem}
+  .dtable th,.dtable td{padding:.5rem .6rem}
+  .detail-grid{grid-template-columns:1fr}
+  .chart-wrap{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .admin-sidebar{display:none}
+  .frow,.form-two{grid-template-columns:1fr}
+  .tabs{flex-wrap:wrap}
+  .tab{flex:1 1 40%;font-size:.75rem;padding:.42rem .25rem}
+  .profile-grid{grid-template-columns:1fr}
+  .topbar,.admin-topbar{padding:.6rem .9rem}
+  .main-wrap,.admin-content{padding:.8rem}
+  .filter-bar .field{min-width:calc(50% - .3rem)}
+  .stat-grid{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ STAFF AUTH PAGE ============================================================ -->
+<div id="authPage" class="page active">
+  <div class="auth-bg" id="authBg">
+    <div class="auth-card" id="authCard">
+      <div class="auth-logo">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        </div>
+        <h1>Office Maintenance<br/>Request System</h1>
+        <p>Facilities Management Portal</p>
+      </div>
+      <div class="badge-row">
+        <span class="badge b-blue">New Item Requests</span>
+        <span class="badge b-amber">Repair Requests</span>
+      </div>
+
+      <!-- TOGGLE -->
+      <div class="form-toggle">
+        <button id="toggleLogin"  class="active" onclick="authToggle('login')">Sign In</button>
+        <button id="toggleSignup"           onclick="authToggle('signup')">Sign Up</button>
+      </div>
+
+      <div class="fgrid">
+        <!-- LOGIN VIEW -->
+        <div class="form-view active" id="loginView">
+          <div class="field" id="lf-email">
+            <label>Email Address</label>
+            <input id="l_email" type="email" placeholder="you@organisation.com" autocomplete="email"/>
+            <div class="field-err" id="le-email"></div>
+          </div>
+          <div class="field" id="lf-pass">
+            <label>Password</label>
+            <div class="pass-wrap">
+              <input id="l_pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+              <button type="button" class="eye-btn" onclick="togglePass('l_pass',this)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="field-err" id="le-pass"></div>
+          </div>
+          <div class="global-err" id="loginErr"></div>
+          <button class="btn-primary" id="loginBtn" onclick="doLogin()">Sign In →</button>
+        </div>
+
+        <!-- SIGNUP VIEW -->
+        <div class="form-view" id="signupView">
+          <div class="frow">
+            <div class="field" id="sf-name"><label>Full Name</label>
+              <input id="s_name" type="text" placeholder="e.g. Jane Mwangi" autocomplete="name"/>
+              <div class="field-err" id="se-name"></div>
+            </div>
+            <div class="field" id="sf-dept"><label>Department</label>
+              <select id="s_dept">
+                <option value="">Select department</option>
+                <option>Administration</option><option>Finance &amp; Accounts</option>
+                <option>Human Resources</option><option>ICT &amp; Systems</option>
+                <option>Legal &amp; Compliance</option><option>Operations</option>
+                <option>Procurement</option><option>Strategy &amp; Planning</option>
+                <option>Other</option>
+              </select>
+              <div class="field-err" id="se-dept"></div>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="field" id="sf-floor"><label>Floor / Office</label>
+              <input id="s_floor" type="text" placeholder="e.g. 3rd Floor, Room 301"/>
+              <div class="field-err" id="se-floor"></div>
+            </div>
+            <div class="field" id="sf-desig"><label>Designation</label>
+              <input id="s_desig" type="text" placeholder="e.g. Senior Analyst"/>
+              <div class="field-err" id="se-desig"></div>
+            </div>
+          </div>
+          <div class="field" id="sf-email"><label>Email Address</label>
+            <input id="s_email" type="email" placeholder="you@organisation.com" autocomplete="email"/>
+            <div class="field-err" id="se-email"></div>
+          </div>
+          <div class="frow">
+            <div class="field" id="sf-pass"><label>Password</label>
+              <div class="pass-wrap">
+                <input id="s_pass" type="password" placeholder="Min 8 characters" autocomplete="new-password"/>
+                <button type="button" class="eye-btn" onclick="togglePass('s_pass',this)">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="field-err" id="se-pass"></div>
+            </div>
+            <div class="field" id="sf-conf"><label>Confirm Password</label>
+              <div class="pass-wrap">
+                <input id="s_conf" type="password" placeholder="Repeat password" autocomplete="new-password"/>
+                <button type="button" class="eye-btn" onclick="togglePass('s_conf',this)">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="field-err" id="se-conf"></div>
+            </div>
+          </div>
+          <div class="global-err" id="signupErr"></div>
+          <button class="btn-primary" id="signupBtn" onclick="doSignup()">Create Account →</button>
+        </div>
+
+        <div class="divider"><span>admin access</span></div>
+        <button class="btn-secondary" onclick="showAdminLogin()">🛡 Admin Panel →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ ADMIN LOGIN PAGE ============================================================ -->
+<div id="adminAuthPage" class="page">
+  <div class="auth-bg admin-bg">
+    <div class="auth-card admin-card">
+      <div class="auth-logo">
+        <div class="logo-icon" style="background:#0d1f30">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c47a2d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </div>
+        <h1>Admin Panel</h1>
+        <p>Facilities Management · Restricted Access</p>
+      </div>
+      <div class="badge-row"><span class="badge b-navy">🔐 Admin Only</span></div>
+      <div class="fgrid">
+        <div class="field"><label>Admin Email</label>
+          <input id="a_email" type="email" placeholder="admin@organisation.com" autocomplete="email"/>
+          <div class="field-err" id="ae-email"></div>
+        </div>
+        <div class="field"><label>Password</label>
+          <div class="pass-wrap">
+            <input id="a_pass" type="password" placeholder="••••••••" autocomplete="current-password"/>
+            <button type="button" class="eye-btn" onclick="togglePass('a_pass',this)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="global-err" id="adminAuthErr"></div>
+        <button class="btn-primary" id="adminAuthBtn" style="background:#0d1f30" onclick="doAdminLogin()">Access Admin Panel →</button>
+        <div class="divider"><span>or</span></div>
+        <button class="btn-secondary" onclick="showPage('authPage')">← Staff Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ STAFF APP PAGE ============================================================ -->
+<div id="appPage" class="page">
+  <div class="topbar">
+    <div><h2>Maintenance Portal</h2><p>Office Facilities Management</p></div>
+    <div class="topbar-right">
+      <div class="user-chip"><div class="avatar" id="userAvatar">JM</div><span id="userLabel">Jane Mwangi</span></div>
+      <button class="btn-logout" onclick="staffLogout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="main-wrap">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('new',this)">📦 New Item</button>
+      <button class="tab"        onclick="switchTab('repair',this)">🔧 Repair</button>
+      <button class="tab"        onclick="switchTab('history',this)">📋 My Requests</button>
+      <button class="tab"        onclick="switchTab('profile',this)">👤 Profile</button>
+    </div>
+
+    <!-- TAB: NEW ITEM -->
+    <div class="tab-content active" id="tab-new">
+      <div class="card">
+        <div class="card-title"><div class="sec-icon si-new">📦</div>Select Item to Request</div>
+        <div class="item-grid" id="newItemGrid"></div>
+        <div class="form-section" id="newItemForm" style="display:none">
+          <div class="form-two">
+            <div class="field"><label>Quantity</label><input id="ni_qty" type="number" min="1" value="1"/></div>
+            <div class="field"><label>Required By</label><input id="ni_date" type="date"/></div>
+          </div>
+          <div class="prio-row">
+            <label>Priority:</label>
+            <div class="prio-btns">
+              <button class="prio-btn low"       onclick="setPrio('low',this,'new')">Low</button>
+              <button class="prio-btn active med" onclick="setPrio('med',this,'new')">Medium</button>
+              <button class="prio-btn high"       onclick="setPrio('high',this,'new')">High</button>
+            </div>
+          </div>
+          <div class="field"><label>Justification / Notes</label>
+            <textarea id="ni_notes" placeholder="Briefly explain why this item is needed…"></textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="btn-sub bs-blue" id="newSubmitBtn" onclick="submitNew()">Submit Request →</button>
+          </div>
+          <div class="success-banner" id="newSuccess">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            Request submitted! You'll receive a confirmation email shortly.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: REPAIR (multi-select) -->
+    <div class="tab-content" id="tab-repair">
+      <div class="card">
+        <div class="card-title"><div class="sec-icon si-rep">🔧</div>Select Items Requiring Repair</div>
+        <p class="sel-hint">Click each item that needs repair — you can select multiple items.</p>
+        <div class="repair-list" id="repairItemList"></div>
+        <div class="sel-bar" id="selBar"><strong>Selected:</strong><span id="selTags"></span></div>
+        <div class="form-section" id="repairForm" style="display:none">
+          <div class="field"><label>Describe the Problem / Damage</label>
+            <textarea id="rep_issue" placeholder="e.g. Chair armrest broken, drawer won't close…"></textarea>
+          </div>
+          <div class="form-two">
+            <div class="field"><label>Asset Tag / ID (if known)</label><input id="rep_tag" type="text" placeholder="e.g. AST-2024-089"/></div>
+            <div class="field"><label>Preferred Repair Date</label><input id="rep_date" type="date"/></div>
+          </div>
+          <div class="prio-row">
+            <label>Urgency:</label>
+            <div class="prio-btns">
+              <button class="prio-btn low"       onclick="setPrio('low',this,'rep')">Low</button>
+              <button class="prio-btn active med" onclick="setPrio('med',this,'rep')">Medium</button>
+              <button class="prio-btn high"       onclick="setPrio('high',this,'rep')">Urgent</button>
+            </div>
+          </div>
+          <div class="field"><label>Additional Notes</label>
+            <textarea id="rep_notes" placeholder="Any other information…" style="min-height:52px"></textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="btn-sub bs-amber" id="repSubmitBtn" onclick="submitRepair()">Submit Repair Request →</button>
+          </div>
+          <div class="success-banner" id="repSuccess">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            Repair request submitted! A technician will be assigned shortly.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: HISTORY -->
+    <div class="tab-content" id="tab-history">
+      <div class="card">
+        <div class="card-title">📋 Your Submitted Requests</div>
+        <div class="req-list" id="historyList"><div class="empty-state"><span class="spinner spinner-dark"></span></div></div>
+      </div>
+    </div>
+
+    <!-- TAB: PROFILE -->
+    <div class="tab-content" id="tab-profile">
+      <div class="card">
+        <div class="card-title">👤 Your Profile</div>
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;padding:.9rem;background:#f0f5fb;border-radius:8px">
+          <div class="avatar" id="profAvatar" style="width:48px;height:48px;font-size:1.1rem;background:var(--blue)">JM</div>
+          <div><div style="font-weight:600;font-size:1rem" id="profName">—</div>
+               <div style="font-size:.8rem;color:var(--muted)" id="profDesg">—</div></div>
+        </div>
+        <div class="profile-grid" id="profileGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ ADMIN APP PAGE ============================================================ -->
+<div id="adminPage" class="page">
+  <div class="admin-topbar">
+    <div>
+      <h2>🛡️ Admin Panel <span class="admin-pill">Facilities</span></h2>
+      <p>Maintenance Request Management</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem">
+      <div class="user-chip" style="background:rgba(255,255,255,.1)">
+        <div class="avatar" id="adminAvatar">AD</div>
+        <span id="adminLabel">Admin</span>
+      </div>
+      <button class="btn-logout" onclick="adminLogout()">Sign Out</button>
+    </div>
+  </div>
+  <div class="admin-layout">
+    <nav class="admin-sidebar">
+      <div class="nav-item active" data-panel="dashboard" onclick="adminNav('dashboard',this)"><span class="nav-icon">📊</span>Dashboard</div>
+      <div class="nav-item" data-panel="requests"   onclick="adminNav('requests',this)"><span class="nav-icon">📋</span>All Requests</div>
+      <div class="nav-item" data-panel="pending"    onclick="adminNav('pending',this)"><span class="nav-icon">⏳</span>Pending</div>
+      <div class="nav-item" data-panel="approved"   onclick="adminNav('approved',this)"><span class="nav-icon">✅</span>Approved</div>
+      <div class="nav-item" data-panel="in_progress" onclick="adminNav('in_progress',this)"><span class="nav-icon">🔄</span>In Progress</div>
+      <div class="nav-item" data-panel="completed"  onclick="adminNav('completed',this)"><span class="nav-icon">🏁</span>Completed</div>
+      <div class="nav-item" data-panel="rejected"   onclick="adminNav('rejected',this)"><span class="nav-icon">❌</span>Rejected</div>
+    </nav>
+    <div class="admin-content">
+
+      <!-- DASHBOARD -->
+      <div id="panel-dashboard">
+        <div class="sec-header">
+          <h3>Dashboard Overview</h3>
+          <span id="dashTs" style="font-size:.72rem;color:#b0b0a8"></span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card sc-total">   <div class="slabel">Total</div>      <div class="sval" id="st-total">—</div></div>
+          <div class="stat-card sc-pending">  <div class="slabel">Pending</div>   <div class="sval" id="st-pending">—</div></div>
+          <div class="stat-card sc-approved"> <div class="slabel">Approved</div>  <div class="sval" id="st-approved">—</div></div>
+          <div class="stat-card sc-progress"> <div class="slabel">In Progress</div><div class="sval" id="st-progress">—</div></div>
+          <div class="stat-card sc-completed"><div class="slabel">Completed</div> <div class="sval" id="st-completed">—</div></div>
+          <div class="stat-card sc-rejected"> <div class="slabel">Rejected</div>  <div class="sval" id="st-rejected">—</div></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-card"><div class="chart-title">📦 By Request Type</div><div id="typeChart"></div></div>
+          <div class="chart-card"><div class="chart-title">🏢 By Department</div><div id="deptChart"></div></div>
+        </div>
+        <div class="card"><div class="card-title">🕒 Recent Requests</div><div id="recentList"></div></div>
+      </div>
+
+      <!-- REQUESTS TABLE -->
+      <div id="panel-requests" style="display:none">
+        <div class="sec-header">
+          <h3 id="panelTitle">All Requests</h3>
+          <button class="btn-flt btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+        </div>
+        <div class="filter-bar">
+          <div class="field" style="min-width:220px;flex:2">
+            <label>Search</label>
+            <input id="f_search" type="text" placeholder="Name, item, asset tag, email…" oninput="debounceFilter()"/>
+          </div>
+          <div class="field"><label>Type</label>
+            <select id="f_type" onchange="applyFilters()">
+              <option value="">All Types</option>
+              <option value="new_item">New Item</option>
+              <option value="repair">Repair</option>
+            </select>
+          </div>
+          <div class="field"><label>Priority</label>
+            <select id="f_priority" onchange="applyFilters()">
+              <option value="">All Priorities</option>
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          <div class="field"><label>Department</label>
+            <select id="f_dept" onchange="applyFilters()">
+              <option value="">All Departments</option>
+              <option>Administration</option><option>Finance &amp; Accounts</option>
+              <option>Human Resources</option><option>ICT &amp; Systems</option>
+              <option>Legal &amp; Compliance</option><option>Operations</option>
+              <option>Procurement</option><option>Strategy &amp; Planning</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field"><label>From</label><input id="f_from" type="date" onchange="applyFilters()"/></div>
+          <div class="field"><label>To</label><input id="f_to" type="date" onchange="applyFilters()"/></div>
+          <div style="display:flex;gap:.4rem;align-items:flex-end">
+            <button class="btn-flt btn-reset" onclick="resetFilters()">Reset</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="dtable">
+            <thead><tr>
+              <th>#ID</th><th>Requester</th><th>Item</th><th>Type</th>
+              <th>Priority</th><th>Status</th><th>Date</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="reqBody"><tr><td colspan="8" class="empty-state">Loading…</td></tr></tbody>
+          </table>
+          <div class="pagination" id="paginBar">
+            <span id="paginInfo"></span>
+            <div class="page-btns" id="pageButtons"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ STATUS MODAL ============================================================ -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <h3 id="modalTitle">Update Request</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid" id="modalDetails"></div>
+      <div>
+        <div style="font-size:.73rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.45rem">Set New Status</div>
+        <div class="status-opts">
+          <div class="sopt" data-s="pending"     onclick="selectStatus('pending',this)">⏳ Pending</div>
+          <div class="sopt" data-s="approved"    onclick="selectStatus('approved',this)">✅ Approved</div>
+          <div class="sopt" data-s="in_progress" onclick="selectStatus('in_progress',this)">🔄 In Progress</div>
+          <div class="sopt" data-s="completed"   onclick="selectStatus('completed',this)">🏁 Completed</div>
+          <div class="sopt" data-s="rejected"    onclick="selectStatus('rejected',this)">❌ Rejected</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:.73rem;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.45rem">Audit History</div>
+        <div class="audit-log" id="auditLog"><div class="empty-state" style="padding:.75rem">Loading…</div></div>
+      </div>
+      <div class="field">
+        <label>Admin Notes (emailed to requester)</label>
+        <textarea id="modalNotes" placeholder="Add a message for the requester — this will be sent by email…" style="min-height:75px"></textarea>
+      </div>
+      <div class="global-err" id="modalErr"></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn-sub bs-blue" style="background:#6b6560;padding:.5rem 1.1rem" onclick="closeModal()">Cancel</button>
+      <button class="btn-sub bs-blue" id="modalSaveBtn" style="padding:.5rem 1.4rem;margin:0" onclick="saveStatus()">Save &amp; Notify →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ============================================================
+// CONFIG — API base URL
+// When running via "node server.js" this page is served from
+// the same origin, so /api routes work automatically.
+// ============================================================
+const API = '';   // empty = same origin (http://localhost:3000)
+
+// ============================================================
+// ITEMS CATALOGUE
+// ============================================================
+const ITEMS = [
+  {id:'desk',             label:'Desk',                         icon:'🖥️'},
+  {id:'desk_side_drawer', label:'Desk & Side Drawer',           icon:'🗂️'},
+  {id:'side_drawer',      label:'Side Drawer',                  icon:'📂'},
+  {id:'office_chair',     label:'Office Chair',                 icon:'🪑'},
+  {id:'coat_hanger',      label:'Coat Hanger',                  icon:'🪝'},
+  {id:'metallic_cabinet', label:'Metallic Cabinet',             icon:'🗄️'},
+  {id:'mdf_cabinet',      label:'MDF Low Level Cabinet',        icon:'📦'},
+  {id:'double_cabinet',   label:'Double Door Metallic Cabinet', icon:'🚪'},
+  {id:'visitor_chair',    label:'Visitor Chair',                icon:'💺'},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentUser  = null;
+let adminUser    = null;
+let adminToken   = null;
+let selNewItem   = null;
+let selRepItems  = new Set();
+let newPrio      = 'med';
+let repPrio      = 'med';
+let modalReqId   = null;
+let modalStatus  = null;
+let curPage      = 1;
+let statusFilter = '';
+let filterTimer  = null;
+
+// ============================================================
+// SESSION PERSISTENCE — survives tab switches and refresh
+// ============================================================
+function saveSession() {
+  if (currentUser) sessionStorage.setItem('maint_user',  JSON.stringify(currentUser));
+  if (adminUser)   sessionStorage.setItem('maint_admin', JSON.stringify(adminUser));
+  if (adminToken)  sessionStorage.setItem('maint_token', adminToken);
+}
+function clearSession() {
+  ['maint_user','maint_admin','maint_token'].forEach(k => sessionStorage.removeItem(k));
+}
+function restoreSession() {
+  try {
+    const su = sessionStorage.getItem('maint_user');
+    const sa = sessionStorage.getItem('maint_admin');
+    const st = sessionStorage.getItem('maint_token');
+    if (su) { currentUser = JSON.parse(su); initApp(true); return; }
+    if (sa && st) { adminUser = JSON.parse(sa); adminToken = st; initAdminPanel(true); return; }
+  } catch(e) { clearSession(); }
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+const el  = id  => document.getElementById(id);
+const v   = id  => (el(id)||{}).value || '';
+const $ = (sel, ctx=document) => ctx.querySelector(sel);
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  el(id).classList.add('active');
+}
+
+function statusBadge(s) {
+  const lbl = {pending:'Pending',approved:'Approved',in_progress:'In Progress',completed:'Completed',rejected:'Rejected'};
+  return `<span class="sbadge s-${s}">${lbl[s]||s}</span>`;
+}
+function typeBadge(t) {
+  return t==='new_item'
+    ? '<span class="type-badge tb-new">New Item</span>'
+    : '<span class="type-badge tb-rep">Repair</span>';
+}
+function prioLabel(p) {
+  return `<span class="pdot p-${p}"></span>${p==='med'?'Medium':p.charAt(0).toUpperCase()+p.slice(1)}`;
+}
+function trackBar(status) {
+  const steps = ['pending','approved','in_progress','completed'];
+  if (status === 'rejected')
+    return `<div class="track-bar">${steps.map(s=>`<div class="track-step ts-reject">${s.replace('_',' ')}</div>`).join('')}</div>`;
+  const idx = steps.indexOf(status);
+  return `<div class="track-bar">${steps.map((s,i)=>{
+    const cls = i<idx?'ts-done':i===idx?'ts-active':'';
+    return `<div class="track-step ${cls}">${s.replace('_',' ')}</div>`;
+  }).join('')}</div>`;
+}
+function showToast(msg, type='success') {
+  const wrap = el('toastWrap');
+  const t    = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `${type==='success'?'✅':'❌'} ${msg}`;
+  wrap.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateY(10px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),350); }, 3500);
+}
+function togglePass(inputId, btn) {
+  const inp = el(inputId);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.innerHTML = show
+    ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
+async function apiFetch(url, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (adminToken) headers['X-Admin-Token'] = adminToken;
+  const res  = await fetch(API + url, { ...opts, headers });
+  const data = await res.json();
+  return data;
+}
+
+// ============================================================
+// AUTH TOGGLE (login / signup)
+// ============================================================
+function authToggle(mode) {
+  el('toggleLogin').classList.toggle('active',  mode==='login');
+  el('toggleSignup').classList.toggle('active', mode==='signup');
+  el('loginView').classList.toggle('active',    mode==='login');
+  el('signupView').classList.toggle('active',   mode==='signup');
+  el('loginErr').classList.remove('show');
+  el('signupErr').classList.remove('show');
+}
+function showAdminLogin() { showPage('adminAuthPage'); }
+
+// ============================================================
+// STAFF SIGNUP
+// ============================================================
+async function doSignup() {
+  // Clear errors
+  ['name','dept','floor','desig','email','pass','conf'].forEach(f => {
+    el(`se-${f}`).textContent = '';
+    el(`sf-${f}`).classList.remove('err');
+  });
+  el('signupErr').classList.remove('show');
+
+  const name  = v('s_name').trim();
+  const dept  = v('s_dept');
+  const floor = v('s_floor').trim();
+  const desig = v('s_desig').trim();
+  const email = v('s_email').trim();
+  const pass  = v('s_pass');
+  const conf  = v('s_conf');
+
+  let valid = true;
+  const fe = (fid, eid, msg) => { el(`se-${eid}`).textContent=msg; el(`sf-${fid}`).classList.add('err'); valid=false; };
+  if (!name)  fe('name','name','Full name is required.');
+  if (!dept)  fe('dept','dept','Please select your department.');
+  if (!floor) fe('floor','floor','Floor / office is required.');
+  if (!desig) fe('desig','desig','Designation is required.');
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fe('email','email','Valid email is required.');
+  if (pass.length < 8) fe('pass','pass','Password must be at least 8 characters.');
+  if (pass !== conf)   fe('conf','conf','Passwords do not match.');
+  if (!valid) return;
+
+  const btn = el('signupBtn');
+  btn.innerHTML = '<span class="spinner"></span> Creating account…';
+  btn.disabled  = true;
+  try {
+    const data = await apiFetch('/api/register', {
+      method:'POST',
+      body: JSON.stringify({ name, department:dept, floor_office:floor, designation:desig, email, password:pass, confirm_password:conf })
+    });
+    if (!data.success) { el('signupErr').textContent=data.message; el('signupErr').classList.add('show'); return; }
+    currentUser = data.user;
+    saveSession();
+    initApp();
+    showToast('Account created! Welcome, '+currentUser.name.split(' ')[0]);
+  } catch(e) {
+    el('signupErr').textContent = 'Connection error. Is the server running? (node server.js)';
+    el('signupErr').classList.add('show');
+  } finally { btn.innerHTML='Create Account →'; btn.disabled=false; }
+}
+
+// ============================================================
+// STAFF LOGIN
+// ============================================================
+async function doLogin() {
+  el('loginErr').classList.remove('show');
+  const email = v('l_email').trim();
+  const pass  = v('l_pass');
+  if (!email || !pass) { el('loginErr').textContent='Email and password are required.'; el('loginErr').classList.add('show'); return; }
+
+  const btn = el('loginBtn');
+  btn.innerHTML = '<span class="spinner"></span> Signing in…';
+  btn.disabled  = true;
+  try {
+    const data = await apiFetch('/api/login', { method:'POST', body:JSON.stringify({email,password:pass}) });
+    if (!data.success) { el('loginErr').textContent=data.message; el('loginErr').classList.add('show'); return; }
+    currentUser = data.user;
+    saveSession();
+    initApp();
+  } catch(e) {
+    el('loginErr').textContent = 'Connection error. Is the server running? (node server.js)';
+    el('loginErr').classList.add('show');
+  } finally { btn.innerHTML='Sign In →'; btn.disabled=false; }
+}
+
+// ============================================================
+// ADMIN LOGIN
+// ============================================================
+async function doAdminLogin() {
+  el('adminAuthErr').classList.remove('show');
+  const email = v('a_email').trim();
+  const pass  = v('a_pass');
+  if (!email || !pass) { el('adminAuthErr').textContent='Email and password are required.'; el('adminAuthErr').classList.add('show'); return; }
+
+  const btn = el('adminAuthBtn');
+  btn.innerHTML = '<span class="spinner"></span> Authenticating…';
+  btn.disabled  = true;
+  try {
+    const data = await apiFetch('/api/admin-login', { method:'POST', body:JSON.stringify({email,password:pass}) });
+    if (!data.success) { el('adminAuthErr').textContent=data.message; el('adminAuthErr').classList.add('show'); return; }
+    adminUser  = data.user;
+    adminToken = data.token;
+    saveSession();
+    initAdminPanel();
+  } catch(e) {
+    el('adminAuthErr').textContent = 'Connection error. Is the server running? (node server.js)';
+    el('adminAuthErr').classList.add('show');
+  } finally { btn.innerHTML='Access Admin Panel →'; btn.disabled=false; }
+}
+
+// ============================================================
+// INIT STAFF APP
+// ============================================================
+function initApp(restored=false) {
+  const initials = currentUser.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  el('userAvatar').textContent = initials;
+  el('userLabel').textContent  = currentUser.name;
+  el('profAvatar').textContent = initials;
+  el('profName').textContent   = currentUser.name;
+  el('profDesg').textContent   = currentUser.designation + ' — ' + currentUser.department;
+  buildProfileGrid();
+  buildItemGrids();
+  const today = new Date().toISOString().split('T')[0];
+  el('ni_date').min = today;
+  el('rep_date').min = today;
+  showPage('appPage');
+}
+
+// ============================================================
+// INIT ADMIN PANEL
+// ============================================================
+function initAdminPanel(restored=false) {
+  const initials = adminUser.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+  el('adminAvatar').textContent = initials;
+  el('adminLabel').textContent  = adminUser.name;
+  showPage('adminPage');
+  adminNav('dashboard', $('.nav-item[data-panel="dashboard"]'));
+}
+
+// ============================================================
+// BUILD ITEM GRIDS
+// ============================================================
+function buildItemGrids() {
+  el('newItemGrid').innerHTML = ITEMS.map(it=>`
+    <div class="item-card" id="ni_${it.id}" onclick="selectNewItem('${it.id}')">
+      <div class="item-icon">${it.icon}</div>${it.label}
+    </div>`).join('');
+
+  el('repairItemList').innerHTML = ITEMS.map(it=>`
+    <div class="repair-item" id="ri_${it.id}" onclick="toggleRepItem('${it.id}')">
+      <span style="font-size:1.25rem">${it.icon}</span>
+      <span class="repair-item-label">${it.label}</span>
+      <div class="rep-check" id="rc_${it.id}">✓</div>
+    </div>`).join('');
+}
+
+// ============================================================
+// SINGLE SELECT — NEW ITEM
+// ============================================================
+function selectNewItem(id) {
+  if (selNewItem) el('ni_'+selNewItem).classList.remove('selected');
+  selNewItem = id;
+  el('ni_'+id).classList.add('selected');
+  el('newItemForm').style.display = 'block';
+  el('newSuccess').classList.remove('show');
+}
+
+// ============================================================
+// MULTI-SELECT — REPAIR ITEMS
+// ============================================================
+function toggleRepItem(id) {
+  selRepItems.has(id) ? selRepItems.delete(id) : selRepItems.add(id);
+  el('ri_'+id).classList.toggle('selected', selRepItems.has(id));
+  updateSelBar();
+}
+function updateSelBar() {
+  const bar  = el('selBar');
+  const tags = el('selTags');
+  if (!selRepItems.size) {
+    bar.classList.remove('show');
+    el('repairForm').style.display = 'none';
+    el('repSuccess').classList.remove('show');
+    return;
+  }
+  bar.classList.add('show');
+  tags.innerHTML = [...selRepItems].map(id => {
+    const it = ITEMS.find(i=>i.id===id)||{};
+    return `<span class="sel-tag">${it.icon||''} ${it.label||id}</span>`;
+  }).join('');
+  el('repairForm').style.display = 'block';
+  el('repSuccess').classList.remove('show');
+}
+
+// ============================================================
+// PRIORITY BUTTONS
+// ============================================================
+function setPrio(p, btn, type) {
+  btn.parentElement.querySelectorAll('.prio-btn').forEach(b => b.classList.remove('active','low','med','high'));
+  btn.classList.add('active', p);
+  if (type==='new') newPrio=p; else repPrio=p;
+}
+
+// ============================================================
+// SUBMIT NEW ITEM
+// ============================================================
+async function submitNew() {
+  if (!selNewItem) { showToast('Please select an item first.','error'); return; }
+  const item  = ITEMS.find(i=>i.id===selNewItem);
+  const qty   = parseInt(v('ni_qty')) || 1;
+  const date  = v('ni_date');
+  const notes = v('ni_notes');
+  const btn   = el('newSubmitBtn');
+  btn.innerHTML='<span class="spinner"></span> Submitting…'; btn.disabled=true;
+  try {
+    const data = await apiFetch('/api/requests', {
+      method:'POST',
+      body: JSON.stringify({ user_id:currentUser.id, request_type:'new_item',
+        item_name:item.label, quantity:qty, required_by:date||null, priority:newPrio, notes })
+    });
+    if (!data.success) { showToast(data.message,'error'); return; }
+    el('newSuccess').classList.add('show');
+    el('ni_qty').value='1'; el('ni_date').value=''; el('ni_notes').value='';
+    el('ni_'+selNewItem).classList.remove('selected'); selNewItem=null;
+    el('newItemForm').style.display='none';
+  } catch(e) { showToast('Connection error. Please try again.','error'); }
+  finally { btn.innerHTML='Submit Request →'; btn.disabled=false; }
+}
+
+// ============================================================
+// SUBMIT REPAIR (one request per selected item)
+// ============================================================
+async function submitRepair() {
+  if (!selRepItems.size) { showToast('Please select at least one item.','error'); return; }
+  const issue = v('rep_issue').trim();
+  if (!issue) { showToast('Please describe the problem.','error'); return; }
+  const tag   = v('rep_tag');
+  const date  = v('rep_date');
+  const notes = v('rep_notes');
+  const btn   = el('repSubmitBtn');
+  btn.innerHTML='<span class="spinner"></span> Submitting…'; btn.disabled=true;
+  let allOk = true;
+  try {
+    for (const id of selRepItems) {
+      const item = ITEMS.find(i=>i.id===id);
+      const data = await apiFetch('/api/requests', {
+        method:'POST',
+        body: JSON.stringify({ user_id:currentUser.id, request_type:'repair',
+          item_name:item.label, issue_description:issue, asset_tag:tag||null,
+          preferred_date:date||null, priority:repPrio, notes })
+      });
+      if (!data.success) { allOk=false; showToast(item.label+': '+data.message,'error'); }
+    }
+    if (allOk) {
+      el('repSuccess').classList.add('show');
+      selRepItems.clear();
+      document.querySelectorAll('.repair-item').forEach(r=>r.classList.remove('selected'));
+      el('selBar').classList.remove('show');
+      el('repairForm').style.display='none';
+      ['rep_issue','rep_tag','rep_date','rep_notes'].forEach(id=>el(id).value='');
+    }
+  } catch(e) { showToast('Connection error. Please try again.','error'); }
+  finally { btn.innerHTML='Submit Repair Request →'; btn.disabled=false; }
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+async function loadHistory() {
+  el('historyList').innerHTML = '<div class="empty-state"><span class="spinner spinner-dark"></span> Loading…</div>';
+  try {
+    const data = await apiFetch(`/api/requests/my?user_id=${currentUser.id}`);
+    if (!data.success) throw new Error(data.message);
+    renderHistory(data.requests);
+  } catch(e) {
+    el('historyList').innerHTML = '<div class="empty-state">Could not load requests. Check your connection.</div>';
+  }
+}
+function renderHistory(requests) {
+  if (!requests.length) { el('historyList').innerHTML='<div class="empty-state">No requests yet. Use the tabs above to submit one.</div>'; return; }
+  el('historyList').innerHTML = requests.map(r => {
+    const it  = ITEMS.find(i=>i.label===r.item_name)||{};
+    const ico = it.icon||'📋';
+    const pColor = r.priority==='high'?'var(--red)':r.priority==='low'?'var(--green)':'var(--amber)';
+    const desc = r.request_type==='new_item'
+      ? `Qty: ${r.quantity||1}${r.required_by?' · Needed by: '+r.required_by:''}`
+      : (r.issue_description||'').substring(0,80)+((r.issue_description||'').length>80?'…':'');
+    return `<div class="req-card">
+      <div class="req-card-top">
+        ${typeBadge(r.request_type)}
+        <div class="req-info">
+          <strong>${ico} ${r.item_name}</strong>
+          <p>${desc}</p>
+          <p style="margin-top:.2rem;font-size:.72rem;color:${pColor};font-weight:600">
+            ${r.priority==='med'?'Medium':r.priority.charAt(0).toUpperCase()+r.priority.slice(1)} Priority
+          </p>
+        </div>
+        <div class="req-time">
+          ${statusBadge(r.status)}<br/>
+          <span style="display:block;margin-top:.3rem">${r.created_at||''}</span>
+        </div>
+      </div>
+      ${trackBar(r.status)}
+      ${r.admin_notes?`<div class="admin-note-box"><strong>💬 Facilities Team:</strong> ${r.admin_notes}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// PROFILE
+// ============================================================
+function buildProfileGrid() {
+  const fields = [['Department',currentUser.department],['Floor / Office',currentUser.floor_office],['Designation',currentUser.designation],['Email Address',currentUser.email]];
+  el('profileGrid').innerHTML = fields.map(([l,val])=>
+    `<div class="pfield"><label>${l}</label><p>${val}</p></div>`).join('');
+}
+
+// ============================================================
+// STAFF TAB SWITCHING
+// ============================================================
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  el('tab-'+id).classList.add('active');
+  if (id==='history') loadHistory();
+}
+
+// ============================================================
+// STAFF LOGOUT
+// ============================================================
+function staffLogout() {
+  currentUser=null; selNewItem=null; selRepItems.clear(); newPrio=repPrio='med';
+  clearSession();
+  showPage('authPage');
+  ['l_email','l_pass','s_name','s_dept','s_floor','s_desig','s_email','s_pass','s_conf'].forEach(id=>{ const e=el(id); if(e)e.value=''; });
+  el('loginErr').classList.remove('show');
+  el('signupErr').classList.remove('show');
+  el('newItemForm').style.display='none';
+  el('repairForm').style.display='none';
+  el('newSuccess').classList.remove('show');
+  el('repSuccess').classList.remove('show');
+  authToggle('login');
+}
+
+// ============================================================
+// ADMIN NAV
+// ============================================================
+function adminNav(section, navEl) {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  el('panel-dashboard').style.display = 'none';
+  el('panel-requests').style.display  = 'none';
+  if (section === 'dashboard') {
+    el('panel-dashboard').style.display = 'block';
+    loadDashboard();
+  } else {
+    el('panel-requests').style.display = 'block';
+    curPage = 1;
+    statusFilter = section==='requests' ? '' : section;
+    const titles = {requests:'All Requests',pending:'Pending Review',approved:'Approved',in_progress:'In Progress',completed:'Completed',rejected:'Rejected'};
+    el('panelTitle').textContent = titles[section]||'Requests';
+    loadRequests();
+  }
+}
+
+// ============================================================
+// ADMIN DASHBOARD
+// ============================================================
+let dashTimer = null;
+async function loadDashboard() {
+  el('dashTs').textContent = 'Loading…';
+  clearTimeout(dashTimer);
+  try {
+    const data = await apiFetch('/api/admin/dashboard');
+    if (!data.success) throw new Error(data.message);
+    renderDashboard(data.stats);
+    dashTimer = setTimeout(loadDashboard, 60000);
+  } catch(e) { el('dashTs').textContent = 'Failed to load. '+e.message; }
+}
+function renderDashboard(s) {
+  const sc    = s.status_counts;
+  const total = Object.values(sc).reduce((a,b)=>a+(parseInt(b)||0),0);
+  el('st-total').textContent    = total;
+  el('st-pending').textContent  = sc.pending||0;
+  el('st-approved').textContent = sc.approved||0;
+  el('st-progress').textContent = sc.in_progress||0;
+  el('st-completed').textContent= sc.completed||0;
+  el('st-rejected').textContent = sc.rejected||0;
+  el('dashTs').textContent = 'Updated ' + new Date().toLocaleTimeString();
+
+  const tc = s.type_counts;
+  const ni = parseInt(tc.new_item||0), rp = parseInt(tc.repair||0), tot2 = ni+rp||1;
+  el('typeChart').innerHTML = `
+    <div class="bar-row"><div class="bar-label"><span>📦 New Item</span><span>${ni}</span></div>
+      <div class="bar-track"><div class="bar-fill bf-blue" style="width:${Math.round(ni/tot2*100)}%"></div></div></div>
+    <div class="bar-row"><div class="bar-label"><span>🔧 Repair</span><span>${rp}</span></div>
+      <div class="bar-track"><div class="bar-fill bf-amber" style="width:${Math.round(rp/tot2*100)}%"></div></div></div>`;
+
+  const depts  = s.by_department||[];
+  const maxCnt = depts.length ? Math.max(...depts.map(d=>d.cnt)) : 1;
+  el('deptChart').innerHTML = depts.map(d=>`
+    <div class="bar-row">
+      <div class="bar-label"><span>${d.department}</span><span>${d.cnt}</span></div>
+      <div class="bar-track"><div class="bar-fill bf-blue" style="width:${Math.round(d.cnt/maxCnt*100)}%"></div></div>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:.8rem">No data yet.</div>';
+
+  el('recentList').innerHTML = (s.recent||[]).map(r=>`
+    <div style="display:flex;align-items:center;gap:.85rem;padding:.6rem 0;border-bottom:1px solid #f0ede8">
+      <span style="font-size:.72rem;color:#b0b0a8;flex-shrink:0">#${r.id}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.85rem;font-weight:500;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.item_name}</div>
+        <div style="font-size:.72rem;color:var(--muted)">${r.requester} · ${r.department}</div>
+      </div>
+      ${statusBadge(r.status)}
+      <div style="font-size:.68rem;color:#b0b0a8;flex-shrink:0;white-space:nowrap">${r.created_at}</div>
+    </div>`).join('') || '<div class="empty-state">No requests yet.</div>';
+}
+
+// ============================================================
+// ADMIN TABLE — filter / search / paginate
+// ============================================================
+function debounceFilter() { clearTimeout(filterTimer); filterTimer=setTimeout(()=>{curPage=1;loadRequests();},350); }
+function applyFilters()   { curPage=1; loadRequests(); }
+function resetFilters()   {
+  ['f_search','f_type','f_priority','f_dept','f_from','f_to'].forEach(id=>el(id).value='');
+  curPage=1; loadRequests();
+}
+
+async function loadRequests() {
+  el('reqBody').innerHTML='<tr><td colspan="8" class="empty-state"><span class="spinner spinner-dark"></span> Loading…</td></tr>';
+  try {
+    const params = new URLSearchParams({ page:curPage, per_page:20 });
+    if (statusFilter)  params.set('status',     statusFilter);
+    if (v('f_search')) params.set('search',      v('f_search'));
+    if (v('f_type'))   params.set('type',         v('f_type'));
+    if (v('f_priority'))params.set('priority',   v('f_priority'));
+    if (v('f_dept'))   params.set('department',  v('f_dept'));
+    if (v('f_from'))   params.set('date_from',   v('f_from'));
+    if (v('f_to'))     params.set('date_to',     v('f_to'));
+    const data = await apiFetch('/api/admin/requests?'+params.toString());
+    if (!data.success) throw new Error(data.message);
+    renderTable(data.requests, data.pagination);
+  } catch(e) {
+    el('reqBody').innerHTML=`<tr><td colspan="8" class="empty-state" style="color:var(--red)">Error: ${e.message}</td></tr>`;
+  }
+}
+
+function renderTable(rows, p) {
+  if (!rows.length) { el('reqBody').innerHTML='<tr><td colspan="8" class="empty-state">No requests found.</td></tr>'; el('paginInfo').textContent='0 requests'; el('pageButtons').innerHTML=''; return; }
+  el('reqBody').innerHTML = rows.map(r=>`
+    <tr>
+      <td style="color:#b0b0a8;font-size:.78rem">#${r.id}</td>
+      <td><div style="font-weight:500">${r.requester_name}</div><div style="font-size:.7rem;color:#b0b0a8">${r.department}</div></td>
+      <td><div style="font-weight:500">${r.item_name}</div>
+          <div style="font-size:.7rem;color:#b0b0a8">${r.request_type==='new_item'?'Qty: '+(r.quantity||1):r.asset_tag||'—'}</div></td>
+      <td>${typeBadge(r.request_type)}</td>
+      <td>${prioLabel(r.priority)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td style="font-size:.75rem;color:#b0b0a8;white-space:nowrap">${r.created_at}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-act btn-upd" onclick='openModal(${JSON.stringify(r)})'>✏ Update</button>
+        <button class="btn-act btn-del" onclick="deleteRequest(${r.id})" style="margin-left:4px">🗑</button>
+      </td>
+    </tr>`).join('');
+
+  el('paginInfo').textContent = `${p.total} request${p.total!==1?'s':''} · Page ${p.page} of ${p.pages}`;
+  let btns = `<button class="pbtn" onclick="goPage(${p.page-1})" ${p.page<=1?'disabled':''}>‹</button>`;
+  for (let i=1;i<=p.pages;i++) btns+=`<button class="pbtn ${i===p.page?'active':''}" onclick="goPage(${i})">${i}</button>`;
+  btns += `<button class="pbtn" onclick="goPage(${p.page+1})" ${p.page>=p.pages?'disabled':''}>›</button>`;
+  el('pageButtons').innerHTML = btns;
+}
+function goPage(p) { curPage=p; loadRequests(); }
+
+// ============================================================
+// STATUS MODAL
+// ============================================================
+async function openModal(req) {
+  modalReqId = req.id;
+  modalStatus = req.status;
+  el('modalTitle').textContent = `Update Request #${req.id}`;
+  const fields = [
+    ['Requester',req.requester_name],['Department',req.department],
+    ['Item',req.item_name],['Type',req.request_type==='new_item'?'New Item':'Repair'],
+    ['Floor/Office',req.floor_office||'—'],['Priority',req.priority],
+    ['Current Status',statusBadge(req.status)],
+    ['Submitted',req.created_at],
+  ];
+  el('modalDetails').innerHTML = fields.map(([l,val])=>
+    `<div class="dfield"><div class="dlabel">${l}</div><div class="dval">${val}</div></div>`).join('');
+
+  // Highlight current status option
+  document.querySelectorAll('.sopt').forEach(opt=>{
+    const s = opt.dataset.s;
+    opt.classList.toggle(`sel-${s}`, s===req.status);
+    opt.classList.toggle('dim', s!==req.status);
+  });
+  el('modalNotes').value = req.admin_notes||'';
+  el('modalErr').classList.remove('show');
+  el('auditLog').innerHTML = '<div class="empty-state" style="padding:.75rem">Loading audit log…</div>';
+  el('modalOverlay').classList.remove('hidden');
+
+  // Load audit log
+  try {
+    const data = await apiFetch(`/api/admin/requests/${req.id}/audit`);
+    if (data.success && data.log.length) {
+      el('auditLog').innerHTML = data.log.map(l=>`
+        <div class="audit-row">
+          <strong>${l.changed_by_name||'System'}</strong>
+          changed status from <span>${l.old_status||'—'}</span> to <strong>${l.new_status}</strong>
+          ${l.comment?`<br/><span>${l.comment}</span>`:''}
+          <br/><span>${l.changed_at}</span>
+        </div>`).join('');
+    } else {
+      el('auditLog').innerHTML = '<div class="empty-state" style="padding:.75rem">No status changes yet.</div>';
+    }
+  } catch(e) { el('auditLog').innerHTML='<div class="empty-state" style="padding:.75rem">Could not load audit log.</div>'; }
+}
+
+function closeModal() { el('modalOverlay').classList.add('hidden'); modalReqId=null; modalStatus=null; }
+
+function selectStatus(s, btn) {
+  modalStatus = s;
+  document.querySelectorAll('.sopt').forEach(opt=>{
+    opt.classList.remove('sel-pending','sel-approved','sel-in_progress','sel-completed','sel-rejected');
+    opt.classList.toggle('dim', opt.dataset.s!==s);
+  });
+  btn.classList.add(`sel-${s}`);
+  btn.classList.remove('dim');
+}
+
+async function saveStatus() {
+  if (!modalStatus) { el('modalErr').textContent='Please select a status.'; el('modalErr').classList.add('show'); return; }
+  const notes = v('modalNotes').trim();
+  const btn   = el('modalSaveBtn');
+  btn.innerHTML='<span class="spinner"></span> Saving…'; btn.disabled=true;
+  el('modalErr').classList.remove('show');
+  try {
+    const data = await apiFetch(`/api/admin/requests/${modalReqId}/status`, {
+      method:'POST',
+      body: JSON.stringify({ status:modalStatus, admin_notes:notes })
+    });
+    if (!data.success) { el('modalErr').textContent=data.message; el('modalErr').classList.add('show'); return; }
+    closeModal();
+    loadRequests();
+    showToast('Status updated and requester notified by email.');
+    if (el('panel-dashboard').style.display !== 'none') loadDashboard();
+  } catch(e) { el('modalErr').textContent='Error saving. Please try again.'; el('modalErr').classList.add('show'); }
+  finally { btn.innerHTML='Save &amp; Notify →'; btn.disabled=false; }
+}
+
+// ============================================================
+// DELETE REQUEST
+// ============================================================
+async function deleteRequest(id) {
+  if (!confirm(`Delete request #${id}? This cannot be undone.`)) return;
+  try {
+    const data = await apiFetch(`/api/admin/requests/${id}`, { method:'DELETE' });
+    if (data.success) { loadRequests(); showToast('Request #'+id+' deleted.'); }
+    else showToast(data.message,'error');
+  } catch(e) { showToast('Connection error.','error'); }
+}
+
+// ============================================================
+// EXPORT CSV
+// ============================================================
+function exportCSV() {
+  const params = new URLSearchParams({ token:adminToken });
+  if (statusFilter)  params.set('status',     statusFilter);
+  if (v('f_search')) params.set('search',      v('f_search'));
+  if (v('f_type'))   params.set('type',         v('f_type'));
+  if (v('f_priority'))params.set('priority',   v('f_priority'));
+  if (v('f_dept'))   params.set('department',  v('f_dept'));
+  if (v('f_from'))   params.set('date_from',   v('f_from'));
+  if (v('f_to'))     params.set('date_to',     v('f_to'));
+  window.open(API+'/api/admin/export-csv?'+params.toString());
+}
+
+// ============================================================
+// ADMIN LOGOUT
+// ============================================================
+async function adminLogout() {
+  try { await apiFetch('/api/admin-logout', {method:'POST'}); } catch(_) {}
+  adminUser=adminToken=null;
+  clearSession();
+  showPage('authPage');
+  el('a_email').value=''; el('a_pass').value='';
+  el('adminAuthErr').classList.remove('show');
+  clearTimeout(dashTimer);
+}
+
+// ============================================================
+// MODAL OVERLAY CLICK TO CLOSE
+// ============================================================
+el('modalOverlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter') {
+    if (!el('loginView').classList.contains('active') && !el('signupView').classList.contains('active')) return;
+    if (el('loginView').classList.contains('active'))  doLogin();
+    else doSignup();
+  }
+  if (e.key==='Escape') closeModal();
+});
+
+// ============================================================
+// BOOT — restore session on load (keeps user logged in on tab switch)
+// ============================================================
+document.addEventListener('DOMContentLoaded', restoreSession);
+</script>
+</body>
+</html>
