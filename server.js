@@ -35,18 +35,17 @@ const PORT = process.env.PORT || 3000;
 // Only change them if your MySQL has a password set.
 // =============================================================
 const DB_CONFIG = {
-  host:               'localhost',       // almost always localhost for XAMPP
-  port:               3306,             // default MySQL port
-  database:           'maintenance_db', // must match what you created in phpMyAdmin
-  user:               'root',           // XAMPP default username
-  password:           '',               // XAMPP default = blank (no password)
+  host:               process.env.DB_HOST || 'localhost',
+  port:               process.env.DB_PORT || 3306,
+  database:           process.env.DB_NAME || 'maintenance_db',
+  user:               process.env.DB_USER || 'root',
+  password:           process.env.DB_PASSWORD || '',
   charset:            'utf8mb4',
   waitForConnections: true,
   connectionLimit:    10,
   queueLimit:         0,
   multipleStatements: false,
 };
-
 // =============================================================
 // ✉️  EMAIL CONFIG — EDIT THESE FOR EMAIL NOTIFICATIONS
 //    (leave MAIL_USER blank to disable emails during testing)
